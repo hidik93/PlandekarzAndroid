@@ -1,9 +1,11 @@
 package com.warehouse.mobile.data.repository
 
+import com.google.gson.Gson
 import com.warehouse.mobile.data.remote.api.ReceivePalletRequest
 import com.warehouse.mobile.data.remote.api.SendShipmentRequest
 import com.warehouse.mobile.data.remote.api.ShipmentItem
 import com.warehouse.mobile.data.remote.api.WarehouseApi
+import com.warehouse.mobile.data.remote.api.WarehouseOperationResponse
 import com.warehouse.mobile.domain.model.AppException
 import com.warehouse.mobile.domain.model.Result
 import com.warehouse.mobile.domain.repository.WarehouseRepository
@@ -14,7 +16,8 @@ import javax.inject.Singleton
 
 @Singleton
 class WarehouseRepositoryImpl @Inject constructor(
-    private val warehouseApi: WarehouseApi
+    private val warehouseApi: WarehouseApi,
+    private val gson: Gson
 ) : WarehouseRepository {
 
     override suspend fun receivePallet(requestId: String, palletCode: String, rackCode: String): Result<String> {
@@ -43,11 +46,38 @@ class WarehouseRepositoryImpl @Inject constructor(
                     )
                 }
             } else {
-                Timber.e("Pallet receive failed with code: ${response.code()}")
+                // Spróbuj sparsować błąd z response body
+                val errorMessage = try {
+                    val errorBody = response.errorBody()?.string()
+                    Timber.e("Error response body: $errorBody")
+                    
+                    // Spróbuj sparsować jako JSON z message
+                    if (errorBody != null) {
+                        val errorResponse = gson.fromJson(errorBody, WarehouseOperationResponse::class.java)
+                        errorResponse?.message
+                    } else {
+                        null
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to parse error body")
+                    null
+                }
+                
+                val finalMessage = errorMessage ?: when (response.code()) {
+                    400 -> "Nieprawidłowe dane wejściowe"
+                    401 -> "Sesja wygasła. Zaloguj się ponownie"
+                    403 -> "Brak uprawnień do wykonania tej operacji"
+                    404 -> "Paleta lub regał nie został znaleziony"
+                    409 -> "Paleta jest już przypisana do innego regału"
+                    500 -> "Błąd serwera. Spróbuj ponownie później"
+                    else -> "Nie udało się przyjąć palety (kod: ${response.code()})"
+                }
+                
+                Timber.e("Pallet receive failed with code: ${response.code()}, message: $finalMessage")
                 Result.Error(
                     AppException.ServerException(
                         code = response.code(),
-                        message = "Nie udało się przyjąć palety"
+                        message = finalMessage
                     )
                 )
             }

@@ -1,5 +1,6 @@
 package com.warehouse.mobile.di
 
+import com.google.gson.Gson
 import com.warehouse.mobile.data.local.preferences.TokenManager
 import com.warehouse.mobile.data.remote.api.AuthApi
 import com.warehouse.mobile.data.remote.api.WarehouseApi
@@ -29,8 +30,9 @@ object DataModule {
     @Provides
     @Singleton
     fun provideWarehouseRepository(
-        warehouseApi: WarehouseApi
+        warehouseApi: WarehouseApi,
+        gson: Gson
     ): WarehouseRepository {
-        return WarehouseRepositoryImpl(warehouseApi)
+        return WarehouseRepositoryImpl(warehouseApi, gson)
     }
 }
