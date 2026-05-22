@@ -74,13 +74,13 @@ fun LoginScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "Warehouse Mobile",
+                text = "Magazyn Mobile",
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.primary
             )
             
             Text(
-                text = "Version 3.0 - NEW CODE",
+                text = "Wersja 3.0",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary
             )
@@ -90,7 +90,7 @@ fun LoginScreen(
             OutlinedTextField(
                 value = state.username,
                 onValueChange = onUsernameChange,
-                label = { Text("Username") },
+                label = { Text("Nazwa użytkownika") },
                 singleLine = true,
                 enabled = !state.isLoading,
                 modifier = Modifier.fillMaxWidth(),
@@ -108,7 +108,7 @@ fun LoginScreen(
             OutlinedTextField(
                 value = state.password,
                 onValueChange = onPasswordChange,
-                label = { Text("Password") },
+                label = { Text("Hasło") },
                 singleLine = true,
                 enabled = !state.isLoading,
                 visualTransformation = if (passwordVisible) {
@@ -125,9 +125,9 @@ fun LoginScreen(
                                 Icons.Default.VisibilityOff
                             },
                             contentDescription = if (passwordVisible) {
-                                "Hide password"
+                                "Ukryj hasło"
                             } else {
-                                "Show password"
+                                "Pokaż hasło"
                             }
                         )
                     }
@@ -161,7 +161,7 @@ fun LoginScreen(
                     )
                 }
                 Text(
-                    text = if (state.isLoading) "Logging in..." else "Login",
+                    text = if (state.isLoading) "Logowanie..." else "Zaloguj się",
                     style = MaterialTheme.typography.titleMedium
                 )
             }

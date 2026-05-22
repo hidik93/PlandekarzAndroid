@@ -24,7 +24,8 @@ object NetworkModule {
 
     // Use 10.0.2.2 to access host machine from Android emulator
     // For physical device, replace with your computer's IP address
-    private const val BASE_URL = "http://10.0.2.2:9000/"
+    // TODO: Replace with your computer's IP address (find it with: ipconfig)
+    private const val BASE_URL = "http://192.168.0.22:9000/"  // <-- ZMIEŃ NA SWOJE IP!
     private const val CONNECT_TIMEOUT = 60L  // Increased for development
     private const val READ_TIMEOUT = 60L     // Increased for development
     private const val WRITE_TIMEOUT = 60L    // Increased for development

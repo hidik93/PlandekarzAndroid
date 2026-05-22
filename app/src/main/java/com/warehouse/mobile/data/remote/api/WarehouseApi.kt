@@ -15,14 +15,14 @@ interface WarehouseApi {
 }
 
 data class ReceivePalletRequest(
+    @SerializedName("requestId")
+    val requestId: String,
+    
     @SerializedName("palletCode")
     val palletCode: String,
     
-    @SerializedName("locationCode")
-    val locationCode: String,
-    
-    @SerializedName("scannedAt")
-    val scannedAt: String
+    @SerializedName("rackCode")
+    val rackCode: String
 )
 
 data class SendShipmentRequest(

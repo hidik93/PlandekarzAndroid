@@ -2,6 +2,7 @@ package com.warehouse.mobile.di
 
 import android.content.Context
 import com.warehouse.mobile.data.local.preferences.TokenManager
+import com.warehouse.mobile.data.scanner.DataWedgeManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -19,5 +20,13 @@ object AppModule {
         @ApplicationContext context: Context
     ): TokenManager {
         return TokenManager(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDataWedgeManager(
+        @ApplicationContext context: Context
+    ): DataWedgeManager {
+        return DataWedgeManager(context)
     }
 }

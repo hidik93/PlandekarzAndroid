@@ -17,21 +17,22 @@ class WarehouseRepositoryImpl @Inject constructor(
     private val warehouseApi: WarehouseApi
 ) : WarehouseRepository {
 
-    override suspend fun receivePallet(palletCode: String, locationCode: String): Result<Unit> {
+    override suspend fun receivePallet(requestId: String, palletCode: String, rackCode: String): Result<String> {
         return try {
             val request = ReceivePalletRequest(
+                requestId = requestId,
                 palletCode = palletCode,
-                locationCode = locationCode,
-                scannedAt = Instant.now().toString()
+                rackCode = rackCode
             )
             
+            Timber.d("Sending receive pallet request: $request")
             val response = warehouseApi.receivePallet(request)
 
             if (response.isSuccessful && response.body() != null) {
                 val body = response.body()!!
                 if (body.success) {
-                    Timber.d("Pallet received successfully: $palletCode")
-                    Result.Success(Unit)
+                    Timber.d("Pallet received successfully: $palletCode on rack: $rackCode")
+                    Result.Success(body.message)
                 } else {
                     Timber.e("Pallet receive failed: ${body.message}")
                     Result.Error(
@@ -46,7 +47,7 @@ class WarehouseRepositoryImpl @Inject constructor(
                 Result.Error(
                     AppException.ServerException(
                         code = response.code(),
-                        message = "Failed to receive pallet"
+                        message = "Nie udało się przyjąć palety"
                     )
                 )
             }
@@ -57,7 +58,7 @@ class WarehouseRepositoryImpl @Inject constructor(
             Timber.e(e, "Pallet receive failed with unexpected exception")
             Result.Error(
                 AppException.UnknownException(
-                    message = "Failed to receive pallet",
+                    message = "Nieoczekiwany błąd podczas przyjmowania palety",
                     cause = e
                 )
             )

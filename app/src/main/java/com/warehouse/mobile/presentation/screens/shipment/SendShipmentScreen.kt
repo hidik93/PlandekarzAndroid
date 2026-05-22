@@ -26,12 +26,12 @@ fun SendShipmentScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Send Shipment") },
+                title = { Text("Wyślij Przesyłkę") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = "Wstecz"
                         )
                     }
                 }
@@ -47,11 +47,11 @@ fun SendShipmentScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "Send Shipment Screen",
+                text = "Ekran Wysyłania Przesyłek",
                 style = MaterialTheme.typography.headlineMedium
             )
             Text(
-                text = "Placeholder - To be implemented",
+                text = "Do wdrożenia",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
