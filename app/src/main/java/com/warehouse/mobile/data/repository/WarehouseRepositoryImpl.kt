@@ -1,6 +1,7 @@
 package com.warehouse.mobile.data.repository
 
 import com.google.gson.Gson
+import com.warehouse.mobile.data.remote.api.MovePalletRequest
 import com.warehouse.mobile.data.remote.api.ReceivePalletRequest
 import com.warehouse.mobile.data.remote.api.SendShipmentRequest
 import com.warehouse.mobile.data.remote.api.ShipmentItem
@@ -89,6 +90,79 @@ class WarehouseRepositoryImpl @Inject constructor(
             Result.Error(
                 AppException.UnknownException(
                     message = "Nieoczekiwany błąd podczas przyjmowania palety",
+                    cause = e
+                )
+            )
+        }
+    }
+
+    override suspend fun movePallet(requestId: String, palletCode: String, newLocationCode: String): Result<String> {
+        return try {
+            val request = MovePalletRequest(
+                requestId = requestId,
+                palletCode = palletCode,
+                newLocationCode = newLocationCode
+            )
+            
+            Timber.d("Sending move pallet request: $request")
+            val response = warehouseApi.movePallet(request)
+
+            if (response.isSuccessful && response.body() != null) {
+                val body = response.body()!!
+                if (body.success) {
+                    Timber.d("Pallet moved successfully: $palletCode to location: $newLocationCode")
+                    Result.Success(body.message)
+                } else {
+                    Timber.e("Pallet move failed: ${body.message}")
+                    Result.Error(
+                        AppException.ServerException(
+                            code = response.code(),
+                            message = body.message
+                        )
+                    )
+                }
+            } else {
+                val errorMessage = try {
+                    val errorBody = response.errorBody()?.string()
+                    Timber.e("Error response body: $errorBody")
+                    
+                    if (errorBody != null) {
+                        val errorResponse = gson.fromJson(errorBody, WarehouseOperationResponse::class.java)
+                        errorResponse?.message
+                    } else {
+                        null
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to parse error body")
+                    null
+                }
+                
+                val finalMessage = errorMessage ?: when (response.code()) {
+                    400 -> "Nieprawidłowe dane wejściowe"
+                    401 -> "Sesja wygasła. Zaloguj się ponownie"
+                    403 -> "Brak uprawnień do wykonania tej operacji"
+                    404 -> "Paleta lub lokalizacja nie została znaleziona"
+                    409 -> "Nie można przenieść palety - konflikt"
+                    500 -> "Błąd serwera. Spróbuj ponownie później"
+                    else -> "Nie udało się przenieść palety (kod: ${response.code()})"
+                }
+                
+                Timber.e("Pallet move failed with code: ${response.code()}, message: $finalMessage")
+                Result.Error(
+                    AppException.ServerException(
+                        code = response.code(),
+                        message = finalMessage
+                    )
+                )
+            }
+        } catch (e: AppException) {
+            Timber.e(e, "Pallet move failed with AppException")
+            Result.Error(e)
+        } catch (e: Exception) {
+            Timber.e(e, "Pallet move failed with unexpected exception")
+            Result.Error(
+                AppException.UnknownException(
+                    message = "Nieoczekiwany błąd podczas przenoszenia palety",
                     cause = e
                 )
             )

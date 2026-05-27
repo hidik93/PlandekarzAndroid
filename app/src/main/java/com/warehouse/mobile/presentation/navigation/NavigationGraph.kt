@@ -11,6 +11,7 @@ import com.warehouse.mobile.presentation.screens.login.LoginScreen
 import com.warehouse.mobile.presentation.screens.login.LoginViewModel
 import com.warehouse.mobile.presentation.screens.main.MainScreen
 import com.warehouse.mobile.presentation.screens.main.MainViewModel
+import com.warehouse.mobile.presentation.screens.pallet.MovePalletScreen
 import com.warehouse.mobile.presentation.screens.pallet.ReceivePalletScreen
 import com.warehouse.mobile.presentation.screens.shipment.SendShipmentScreen
 
@@ -49,6 +50,9 @@ fun NavigationGraph(
                 onReceivePalletClick = {
                     navController.navigate(Screen.ReceivePallet.route)
                 },
+                onMovePalletClick = {
+                    navController.navigate(Screen.MovePallet.route)
+                },
                 onSendShipmentClick = {
                     navController.navigate(Screen.SendShipment.route)
                 },
@@ -63,6 +67,14 @@ fun NavigationGraph(
 
         composable(Screen.ReceivePallet.route) {
             ReceivePalletScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(Screen.MovePallet.route) {
+            MovePalletScreen(
                 onNavigateBack = {
                     navController.popBackStack()
                 }

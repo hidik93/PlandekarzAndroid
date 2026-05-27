@@ -74,13 +74,13 @@ fun LoginScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "Magazyn Mobile",
+                text = "Magazyn Plandeki",
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.primary
             )
-            
+
             Text(
-                text = "Wersja 3.0",
+                text = "Wersja 1.0",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary
             )

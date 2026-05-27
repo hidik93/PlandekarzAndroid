@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.MoveDown
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 fun MainScreen(
     state: MainState,
     onReceivePalletClick: () -> Unit,
+    onMovePalletClick: () -> Unit,
     onSendShipmentClick: () -> Unit,
     onLogoutClick: () -> Unit,
     onNavigateToLogin: () -> Unit
@@ -108,6 +110,12 @@ fun MainScreen(
                     description = "Skanuj i przyjmij przychodzące palety",
                     icon = Icons.Default.Inventory,
                     onClick = onReceivePalletClick
+                ),
+                OperationItem(
+                    title = "Przenieś Paletę",
+                    description = "Przenieś paletę do nowej lokalizacji",
+                    icon = Icons.Default.MoveDown,
+                    onClick = onMovePalletClick
                 ),
                 OperationItem(
                     title = "Wyślij Przesyłkę",

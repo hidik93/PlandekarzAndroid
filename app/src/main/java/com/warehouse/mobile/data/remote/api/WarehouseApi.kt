@@ -10,6 +10,9 @@ interface WarehouseApi {
     @POST("api/mobile/v1/warehouse/pallet/receive")
     suspend fun receivePallet(@Body request: ReceivePalletRequest): Response<WarehouseOperationResponse>
     
+    @POST("api/mobile/v1/warehouse/pallet/move")
+    suspend fun movePallet(@Body request: MovePalletRequest): Response<WarehouseOperationResponse>
+    
     @POST("api/mobile/v1/warehouse/shipment/send")
     suspend fun sendShipment(@Body request: SendShipmentRequest): Response<WarehouseOperationResponse>
 }
@@ -23,6 +26,17 @@ data class ReceivePalletRequest(
     
     @SerializedName("rackCode")
     val rackCode: String
+)
+
+data class MovePalletRequest(
+    @SerializedName("requestId")
+    val requestId: String,
+    
+    @SerializedName("palletCode")
+    val palletCode: String,
+    
+    @SerializedName("newLocationCode")
+    val newLocationCode: String
 )
 
 data class SendShipmentRequest(
