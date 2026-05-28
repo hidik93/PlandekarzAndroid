@@ -3,8 +3,14 @@ package com.warehouse.mobile.data.remote.dto
 import com.google.gson.annotations.SerializedName
 
 data class ShipmentResponseDto(
+    @SerializedName("success")
+    val success: Boolean? = null,
     @SerializedName("shipmentCode")
     val shipmentCode: String,
+    @SerializedName("errorCode")
+    val errorCode: String? = null,
+    @SerializedName("message")
+    val message: String? = null,
     @SerializedName("allReceived")
     val allReceived: Boolean,
     @SerializedName("pallets")

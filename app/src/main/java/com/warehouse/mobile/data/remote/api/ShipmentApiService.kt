@@ -16,7 +16,7 @@ interface ShipmentApiService {
         @Path("shipmentId") shipmentCode: String
     ): Response<ShipmentResponseDto>
 
-    @POST("api/shipments/confirm")
+    @POST("api/mobile/v1/warehouse/shipment/send-verified")
     suspend fun confirmShipment(
         @Body request: ConfirmShipmentRequestDto
     ): Response<ConfirmShipmentResponseDto>
