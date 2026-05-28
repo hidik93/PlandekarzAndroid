@@ -14,6 +14,7 @@ import com.warehouse.mobile.presentation.screens.main.MainViewModel
 import com.warehouse.mobile.presentation.screens.pallet.MovePalletScreen
 import com.warehouse.mobile.presentation.screens.pallet.ReceivePalletScreen
 import com.warehouse.mobile.presentation.screens.shipment.SendShipmentScreen
+import com.warehouse.mobile.presentation.screens.shipment.ShipmentScanScreen
 
 @Composable
 fun NavigationGraph(
@@ -83,6 +84,19 @@ fun NavigationGraph(
 
         composable(Screen.SendShipment.route) {
             SendShipmentScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToScan = { shipmentCode ->
+                    navController.navigate(Screen.ShipmentScan.createRoute(shipmentCode))
+                }
+            )
+        }
+
+        composable(Screen.ShipmentScan.route) { backStackEntry ->
+            val shipmentCode = backStackEntry.arguments?.getString("shipmentCode") ?: ""
+            ShipmentScanScreen(
+                shipmentCode = shipmentCode,
                 onNavigateBack = {
                     navController.popBackStack()
                 }

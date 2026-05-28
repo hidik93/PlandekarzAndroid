@@ -5,9 +5,16 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,10 +23,15 @@ import javax.inject.Singleton
 class DataWedgeManager @Inject constructor(
     private val context: Context
 ) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val _scanFlow = MutableSharedFlow<ScanResult>(replay = 0, extraBufferCapacity = 10)
+    private var receiver: BroadcastReceiver? = null
     
     init {
         // Konfiguruj DataWedge przy starcie
         configureDataWedge()
+        // Zarejestruj receiver raz na zawsze
+        registerReceiver()
     }
     
     companion object {
@@ -40,11 +52,22 @@ class DataWedgeManager @Inject constructor(
         private const val DEFAULT_SCAN_DATA = "com.symbol.datawedge.data_string"
     }
 
-    fun observeScans(): Flow<ScanResult> = callbackFlow {
-        val receiver = object : BroadcastReceiver() {
+    private fun registerReceiver() {
+        if (receiver != null) {
+            Timber.w("Receiver already registered, skipping")
+            return
+        }
+        
+        receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
-                Timber.d("Broadcast received - Action: ${intent?.action}")
-                Timber.d("Intent extras: ${intent?.extras?.keySet()?.joinToString()}")
+                Timber.d("=== BROADCAST RECEIVED ===")
+                Timber.d("Action: ${intent?.action}")
+                Timber.d("Extras keys: ${intent?.extras?.keySet()?.joinToString()}")
+                
+                // Log ALL extras for debugging
+                intent?.extras?.keySet()?.forEach { key ->
+                    Timber.d("  Extra: $key = ${intent.extras?.get(key)}")
+                }
                 
                 if (intent?.action == DATAWEDGE_SCAN_ACTION || intent?.action == DEFAULT_DATAWEDGE_ACTION) {
                     // Try custom tags first, then fall back to default Zebra tags
@@ -58,13 +81,16 @@ class DataWedgeManager @Inject constructor(
                     Timber.d("Scan received - Data: $scanData, Type: $labelType, Source: $scanSource")
 
                     if (!scanData.isNullOrBlank()) {
-                        trySend(
-                            ScanResult(
+                        Timber.d("Emitting scan to SharedFlow: $scanData")
+                        scope.launch {
+                            val result = ScanResult(
                                 data = scanData,
                                 labelType = labelType ?: "UNKNOWN",
                                 source = scanSource ?: "UNKNOWN"
                             )
-                        )
+                            _scanFlow.emit(result)
+                            Timber.d("Scan emitted successfully to ${_scanFlow.subscriptionCount.value} subscribers")
+                        }
                     } else {
                         Timber.w("Scan received but data is empty. Intent extras: ${intent.extras?.keySet()}")
                     }
@@ -77,6 +103,11 @@ class DataWedgeManager @Inject constructor(
             // Dodaj też standardowe akcje DataWedge jako fallback
             addAction("com.symbol.datawedge.api.RESULT_ACTION")
             addAction("com.symbol.datawedge.api.NOTIFICATION_ACTION")
+            // Dodaj wszystkie możliwe akcje DataWedge
+            addAction("com.symbol.datawedge.data")
+            addAction("android.intent.action.DECODE_DATA")
+            // Catch-all dla innych możliwych akcji
+            addAction("com.symbol.datawedge.api.ACTION")
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -85,14 +116,13 @@ class DataWedgeManager @Inject constructor(
             context.registerReceiver(receiver, filter)
         }
 
-        Timber.d("DataWedge receiver registered for action: $DATAWEDGE_SCAN_ACTION")
+        Timber.d("DataWedge receiver registered ONCE for action: $DATAWEDGE_SCAN_ACTION")
         Timber.d("Also listening for: com.symbol.datawedge.api.RESULT_ACTION")
-        Timber.d("Waiting for broadcasts...")
-
-        awaitClose {
-            context.unregisterReceiver(receiver)
-            Timber.d("DataWedge receiver unregistered")
-        }
+    }
+    
+    fun observeScans(): SharedFlow<ScanResult> {
+        Timber.d("observeScans() called - returning SharedFlow")
+        return _scanFlow.asSharedFlow()
     }
     
     private fun configureDataWedge() {

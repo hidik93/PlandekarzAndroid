@@ -35,4 +35,12 @@ object DataModule {
     ): WarehouseRepository {
         return WarehouseRepositoryImpl(warehouseApi, gson)
     }
+
+    @Provides
+    @Singleton
+    fun provideShipmentRepository(
+        shipmentApiService: com.warehouse.mobile.data.remote.api.ShipmentApiService
+    ): com.warehouse.mobile.domain.repository.ShipmentRepository {
+        return com.warehouse.mobile.data.repository.ShipmentRepositoryImpl(shipmentApiService)
+    }
 }
