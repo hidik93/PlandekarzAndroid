@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
+import com.warehouse.mobile.domain.manager.AuthStateManager
 import com.warehouse.mobile.domain.usecase.auth.IsLoggedInUseCase
 import com.warehouse.mobile.presentation.navigation.NavigationGraph
 import com.warehouse.mobile.presentation.navigation.Screen
@@ -25,6 +26,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var isLoggedInUseCase: IsLoggedInUseCase
+
+    @Inject
+    lateinit var authStateManager: AuthStateManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,6 +47,15 @@ class MainActivity : ComponentActivity() {
                         isLoggedIn = isLoggedInUseCase()
                         isLoading = false
                         Timber.d("Login state checked: $isLoggedIn")
+                    }
+
+                    LaunchedEffect(Unit) {
+                        authStateManager.sessionExpiredEvent.collect {
+                            Timber.w("Session expired event received, navigating to login")
+                            navController.navigate(Screen.Login.route) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        }
                     }
 
                     if (!isLoading) {

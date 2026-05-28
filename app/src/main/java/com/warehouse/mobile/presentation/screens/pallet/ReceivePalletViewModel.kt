@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.warehouse.mobile.data.scanner.DataWedgeManager
 import com.warehouse.mobile.domain.model.Result
 import com.warehouse.mobile.domain.usecase.warehouse.ReceivePalletUseCase
+import com.warehouse.mobile.presentation.common.AuthErrorHandler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +18,8 @@ import javax.inject.Inject
 @HiltViewModel
 class ReceivePalletViewModel @Inject constructor(
     private val receivePalletUseCase: ReceivePalletUseCase,
-    private val dataWedgeManager: DataWedgeManager
+    private val dataWedgeManager: DataWedgeManager,
+    private val authErrorHandler: AuthErrorHandler
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ReceivePalletState())
@@ -108,6 +110,7 @@ class ReceivePalletViewModel @Inject constructor(
                 }
                 is Result.Error -> {
                     Timber.e("Failed to receive pallet: ${result.exception.message}")
+                    authErrorHandler.handleError(result.exception)
                     _state.update {
                         it.copy(
                             isLoading = false,
