@@ -24,6 +24,11 @@ class AuthRepositoryImpl @Inject constructor(
     private val tokenManager: TokenManager
 ) : AuthRepository {
 
+    private val allowedRoles = setOf(
+        "supervisor_magazynu",
+        "magazynier_paczkowy"
+    )
+
     override suspend fun login(username: String, password: String): Result<LoginResult> {
         return try {
             Timber.d("AuthRepository.login called - username: $username")
@@ -38,6 +43,16 @@ class AuthRepositoryImpl @Inject constructor(
                 val loginResponse = response.body()!!
                 val authToken = loginResponse.toAuthToken()
                 val user = loginResponse.toUser()
+
+                if (!hasAnyAllowedRole(user.roles)) {
+                    Timber.w("Login blocked due to missing required role. User roles: ${user.roles}")
+                    tokenManager.clearAuthData()
+                    return Result.Error(
+                        AppException.UnauthorizedException(
+                            message = "Brak przypisanej odpowiedniej roli do korzystania z aplikacji"
+                        )
+                    )
+                }
 
                 tokenManager.saveAuthToken(authToken)
                 tokenManager.saveUser(user)
@@ -64,6 +79,13 @@ class AuthRepositoryImpl @Inject constructor(
                 )
             )
         }
+    }
+
+    private fun hasAnyAllowedRole(roles: List<String>): Boolean {
+        return roles
+            .asSequence()
+            .map { it.trim().lowercase() }
+            .any { it in allowedRoles }
     }
 
     override suspend fun refreshToken(refreshToken: String): Result<AuthToken> {

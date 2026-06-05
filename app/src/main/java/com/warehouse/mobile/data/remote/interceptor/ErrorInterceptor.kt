@@ -1,10 +1,12 @@
 package com.warehouse.mobile.data.remote.interceptor
 
 import com.google.gson.Gson
+import com.warehouse.mobile.data.local.preferences.TokenManager
 import com.warehouse.mobile.data.remote.api.dto.response.ErrorResponse
-import com.warehouse.mobile.domain.model.AppException
+import com.warehouse.mobile.domain.manager.AuthStateManager
 import okhttp3.Interceptor
 import okhttp3.Response
+import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 import java.io.IOException
 import javax.inject.Inject
@@ -12,7 +14,9 @@ import javax.inject.Singleton
 
 @Singleton
 class ErrorInterceptor @Inject constructor(
-    private val gson: Gson
+    private val gson: Gson,
+    private val tokenManager: TokenManager,
+    private val authStateManager: AuthStateManager
 ) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -46,6 +50,12 @@ class ErrorInterceptor @Inject constructor(
             401 -> {
                 val errorResponse = parseErrorResponse(errorBody)
                 Timber.e("Authentication failed: ${errorResponse?.message ?: "Unknown error"}")
+
+                runBlocking {
+                    Timber.w("401 received, clearing tokens and notifying session expired")
+                    tokenManager.clearAuthData()
+                    authStateManager.notifySessionExpired()
+                }
             }
             403 -> {
                 val errorResponse = parseErrorResponse(errorBody)
