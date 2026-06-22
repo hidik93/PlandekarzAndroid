@@ -10,4 +10,8 @@ interface ShipmentRepository {
         scannedPallets: List<String>,
         transportNumber: String
     ): Result<Boolean>
+    suspend fun markPalletScanned(
+        shipmentCode: String,
+        palletBarcode: String
+    ): Result<Boolean>
 }

@@ -34,6 +34,7 @@ fun NavigationGraph(
                 onUsernameChange = viewModel::onUsernameChange,
                 onPasswordChange = viewModel::onPasswordChange,
                 onLoginClick = viewModel::onLoginClick,
+                onTestConnectionClick = viewModel::onTestConnectionClick,
                 onNavigateToMain = {
                     navController.navigate(Screen.Main.route) {
                         popUpTo(Screen.Login.route) { inclusive = true }

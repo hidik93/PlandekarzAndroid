@@ -89,13 +89,6 @@ fun ShipmentScanScreen(
         is ShipmentScanUiState.LoadingShipment -> {
             LoadingScreen()
         }
-        is ShipmentScanUiState.ShipmentNotReady -> {
-            ShipmentNotReadyScreen(
-                shipmentCode = currentState.shipmentCode,
-                missingPallets = currentState.missingPallets,
-                onNavigateBack = onNavigateBack
-            )
-        }
         is ShipmentScanUiState.Scanning -> {
             ScanningScreen(
                 state = currentState,
@@ -351,6 +344,21 @@ private fun ScanResultBanner(scanResult: ScanResultType?) {
             Icons.Default.Error,
             "Paleta nie należy do tej wysyłki"
         )
+        ScanResultType.NotReceived -> Triple(
+            Color(0xFFF44336),
+            Icons.Default.Error,
+            "Paleta nie została przyjęta na magazyn"
+        )
+        ScanResultType.Saving -> Triple(
+            Color(0xFF2196F3),
+            Icons.Default.CheckCircle,
+            "Zapisywanie..."
+        )
+        is ScanResultType.Error -> Triple(
+            Color(0xFFF44336),
+            Icons.Default.Error,
+            scanResult.message
+        )
         null -> return
     }
 
@@ -385,42 +393,53 @@ private fun ScanResultBanner(scanResult: ScanResultType?) {
 
 @Composable
 private fun PalletItem(pallet: Pallet) {
+    val isDisabled = !pallet.isReceived
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = if (pallet.isScanned) {
-                Color(0xFFE8F5E9)
-            } else {
-                MaterialTheme.colorScheme.surface
+            containerColor = when {
+                isDisabled -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                pallet.isScanned -> Color(0xFFE8F5E9)
+                else -> MaterialTheme.colorScheme.surface
             }
         )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(16.dp)
+                .alpha(if (isDisabled) 0.4f else 1f),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = if (pallet.isScanned) {
-                    Icons.Default.CheckCircle
-                } else {
-                    Icons.Default.RadioButtonUnchecked
+                imageVector = when {
+                    pallet.isScanned -> Icons.Default.CheckCircle
+                    isDisabled -> Icons.Default.Error
+                    else -> Icons.Default.RadioButtonUnchecked
                 },
                 contentDescription = null,
-                tint = if (pallet.isScanned) {
-                    Color(0xFF4CAF50)
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                tint = when {
+                    pallet.isScanned -> Color(0xFF4CAF50)
+                    isDisabled -> MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
+                    else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                 },
                 modifier = Modifier.size(24.dp)
             )
-            Text(
-                text = pallet.barcode,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (pallet.isScanned) FontWeight.Bold else FontWeight.Normal
-            )
+            Column {
+                Text(
+                    text = pallet.barcode,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (pallet.isScanned) FontWeight.Bold else FontWeight.Normal
+                )
+                if (isDisabled) {
+                    Text(
+                        text = "Nie przyjęta",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
+                    )
+                }
+            }
         }
     }
 }

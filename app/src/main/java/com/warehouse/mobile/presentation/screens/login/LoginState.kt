@@ -5,5 +5,8 @@ data class LoginState(
     val password: String = "",
     val isLoading: Boolean = false,
     val error: String? = null,
-    val isLoginSuccessful: Boolean = false
+    val isLoginSuccessful: Boolean = false,
+    val baseUrl: String = "",
+    val isTestingConnection: Boolean = false,
+    val connectionTestResult: String? = null
 )

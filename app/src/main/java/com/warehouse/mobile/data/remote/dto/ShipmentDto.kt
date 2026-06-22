@@ -23,7 +23,11 @@ data class PalletDto(
     @SerializedName("id")
     val id: String,
     @SerializedName("barcode")
-    val barcode: String
+    val barcode: String,
+    @SerializedName("scannedForShipment")
+    val scannedForShipment: Boolean = false,
+    @SerializedName("isReceived")
+    val isReceived: Boolean = true
 )
 
 data class ConfirmShipmentRequestDto(
@@ -36,6 +40,20 @@ data class ConfirmShipmentRequestDto(
 )
 
 data class ConfirmShipmentResponseDto(
+    @SerializedName("success")
+    val success: Boolean,
+    @SerializedName("message")
+    val message: String? = null
+)
+
+data class MarkPalletScannedRequestDto(
+    @SerializedName("shipmentCode")
+    val shipmentCode: String,
+    @SerializedName("palletBarcode")
+    val palletBarcode: String
+)
+
+data class MarkPalletScannedResponseDto(
     @SerializedName("success")
     val success: Boolean,
     @SerializedName("message")

@@ -47,6 +47,7 @@ fun LoginScreen(
     onUsernameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onLoginClick: () -> Unit,
+    onTestConnectionClick: () -> Unit,
     onNavigateToMain: () -> Unit
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -176,6 +177,41 @@ fun LoginScreen(
                 Text(
                     text = if (state.isLoading) "Logowanie..." else "Zaloguj się",
                     style = MaterialTheme.typography.titleMedium
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "API: ${state.baseUrl}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Button(
+                onClick = onTestConnectionClick,
+                enabled = !state.isTestingConnection,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                if (state.isTestingConnection) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(end = 8.dp)
+                    )
+                }
+                Text(text = if (state.isTestingConnection) "Sprawdzanie..." else "Sprawdź połączenie z API")
+            }
+
+            state.connectionTestResult?.let { result ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Wynik: $result",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
         }

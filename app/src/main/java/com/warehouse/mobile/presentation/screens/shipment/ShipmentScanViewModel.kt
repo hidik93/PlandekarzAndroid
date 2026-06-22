@@ -8,6 +8,7 @@ import com.warehouse.mobile.domain.model.Shipment
 import com.warehouse.mobile.domain.model.ShipmentScanState
 import com.warehouse.mobile.domain.usecase.shipment.ConfirmShipmentUseCase
 import com.warehouse.mobile.domain.usecase.shipment.GetShipmentUseCase
+import com.warehouse.mobile.domain.usecase.shipment.MarkPalletScannedUseCase
 import com.warehouse.mobile.util.FeedbackManager
 import com.warehouse.mobile.util.Result
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,10 +27,6 @@ import javax.inject.Inject
 sealed class ShipmentScanUiState {
     data object Initial : ShipmentScanUiState()
     data object LoadingShipment : ShipmentScanUiState()
-    data class ShipmentNotReady(
-        val shipmentCode: String,
-        val missingPallets: List<String>
-    ) : ShipmentScanUiState()
     data class Scanning(
         val scanState: ShipmentScanState,
         val lastScanResult: ScanResultType? = null
@@ -43,6 +40,9 @@ sealed class ScanResultType {
     data object Success : ScanResultType()
     data object Duplicate : ScanResultType()
     data object NotInShipment : ScanResultType()
+    data object NotReceived : ScanResultType()
+    data object Saving : ScanResultType()
+    data class Error(val message: String) : ScanResultType()
 }
 
 @OptIn(FlowPreview::class)
@@ -50,6 +50,7 @@ sealed class ScanResultType {
 class ShipmentScanViewModel @Inject constructor(
     private val getShipmentUseCase: GetShipmentUseCase,
     private val confirmShipmentUseCase: ConfirmShipmentUseCase,
+    private val markPalletScannedUseCase: MarkPalletScannedUseCase,
     private val dataWedgeManager: DataWedgeManager,
     private val feedbackManager: FeedbackManager
 ) : ViewModel() {
@@ -91,19 +92,18 @@ class ShipmentScanViewModel @Inject constructor(
                     val shipment = result.data
                     currentShipment = shipment
 
-                    if (!shipment.allReceived) {
-                        Timber.w("Shipment not ready: missing pallets")
-                        _state.value = ShipmentScanUiState.ShipmentNotReady(
-                            shipmentCode = shipment.shipmentCode,
-                            missingPallets = shipment.missingPallets
-                        )
-                    } else {
-                        Timber.d("Shipment ready for scanning: ${shipment.pallets.size} pallets")
-                        scannedBarcodes.clear()
-                        _state.value = ShipmentScanUiState.Scanning(
-                            scanState = ShipmentScanState(shipment)
-                        )
+                    Timber.d("Shipment loaded: ${shipment.pallets.size} pallets")
+                    shipment.pallets.forEach { pallet ->
+                        Timber.d("  Pallet: ${pallet.barcode}, isReceived=${pallet.isReceived}, isScanned=${pallet.isScanned}")
                     }
+                    scannedBarcodes.clear()
+                    scannedBarcodes.addAll(
+                        shipment.pallets.filter { it.isScanned }.map { it.barcode }
+                    )
+                    Timber.d("Already scanned pallets from backend: ${scannedBarcodes.size}")
+                    _state.value = ShipmentScanUiState.Scanning(
+                        scanState = ShipmentScanState(shipment)
+                    )
                 }
                 is Result.Error -> {
                     Timber.e("Error loading shipment: ${result.message}")
@@ -126,6 +126,9 @@ class ShipmentScanViewModel @Inject constructor(
 
         val shipment = currentShipment ?: return
         val validBarcodes = shipment.pallets.map { it.barcode }
+        val pallet = shipment.pallets.find { it.barcode == barcode }
+        
+        Timber.d("handleScan: barcode=$barcode, pallet found=${pallet != null}, isReceived=${pallet?.isReceived}, isScanned=${pallet?.isScanned}")
 
         viewModelScope.launch {
             when {
@@ -139,21 +142,54 @@ class ShipmentScanViewModel @Inject constructor(
                         )
                     }
                 }
-                barcode in validBarcodes -> {
-                    Timber.d("Valid scan: $barcode")
-                    scannedBarcodes.add(barcode)
-                    feedbackManager.success()
-
-                    val newScanState = ShipmentScanState(
-                        shipment = shipment,
-                        scannedBarcodes = scannedBarcodes.toSet()
-                    )
-
+                pallet != null && !pallet.isReceived -> {
+                    Timber.w("Pallet not received: $barcode")
+                    feedbackManager.error()
                     _state.update {
                         ShipmentScanUiState.Scanning(
-                            scanState = newScanState,
-                            lastScanResult = ScanResultType.Success
+                            scanState = currentState.scanState,
+                            lastScanResult = ScanResultType.NotReceived
                         )
+                    }
+                }
+                barcode in validBarcodes -> {
+                    Timber.d("Valid scan: $barcode - marking as scanned in backend")
+                    
+                    _state.update {
+                        ShipmentScanUiState.Scanning(
+                            scanState = currentState.scanState,
+                            lastScanResult = ScanResultType.Saving
+                        )
+                    }
+
+                    when (val result = markPalletScannedUseCase(shipment.shipmentCode, barcode)) {
+                        is Result.Success -> {
+                            Timber.d("Pallet marked as scanned in backend: $barcode")
+                            scannedBarcodes.add(barcode)
+                            feedbackManager.success()
+
+                            val newScanState = ShipmentScanState(
+                                shipment = shipment,
+                                scannedBarcodes = scannedBarcodes.toSet()
+                            )
+
+                            _state.update {
+                                ShipmentScanUiState.Scanning(
+                                    scanState = newScanState,
+                                    lastScanResult = ScanResultType.Success
+                                )
+                            }
+                        }
+                        is Result.Error -> {
+                            Timber.e("Failed to mark pallet as scanned: ${result.message}")
+                            feedbackManager.error()
+                            _state.update {
+                                ShipmentScanUiState.Scanning(
+                                    scanState = currentState.scanState,
+                                    lastScanResult = ScanResultType.Error(result.message)
+                                )
+                            }
+                        }
                     }
                 }
                 else -> {

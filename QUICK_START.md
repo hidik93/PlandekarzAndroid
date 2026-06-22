@@ -17,7 +17,7 @@ Edytuj `NetworkModule.kt`:
 
 ```kotlin
 // Linia 28
-private const val BASE_URL = "http://192.168.0.22:9000/"  // <-- ZMIEŃ NA SWOJE IP!
+private const val BASE_URL = "http://192.168.0.15:9000/"  // <-- ZMIEŃ NA SWOJE IP!
 ```
 
 **Jak znaleźć swoje IP:**

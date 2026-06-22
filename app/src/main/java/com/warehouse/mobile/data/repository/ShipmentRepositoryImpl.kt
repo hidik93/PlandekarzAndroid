@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import com.warehouse.mobile.data.mapper.toDomain
 import com.warehouse.mobile.data.remote.api.ShipmentApiService
 import com.warehouse.mobile.data.remote.dto.ConfirmShipmentRequestDto
+import com.warehouse.mobile.data.remote.dto.MarkPalletScannedRequestDto
 import com.warehouse.mobile.data.remote.dto.ShipmentResponseDto
 import com.warehouse.mobile.domain.model.Shipment
 import com.warehouse.mobile.domain.repository.ShipmentRepository
@@ -102,6 +103,45 @@ class ShipmentRepositoryImpl @Inject constructor(
             }
         } catch (e: Exception) {
             Timber.e(e, "Exception while confirming shipment")
+            Result.Error(e.message ?: "Network error")
+        }
+    }
+
+    override suspend fun markPalletScanned(
+        shipmentCode: String,
+        palletBarcode: String
+    ): Result<Boolean> {
+        return try {
+            Timber.d("Marking pallet as scanned: $palletBarcode for shipment: $shipmentCode")
+            val request = MarkPalletScannedRequestDto(
+                shipmentCode = shipmentCode,
+                palletBarcode = palletBarcode
+            )
+
+            val response = apiService.markPalletScanned(request)
+
+            if (response.isSuccessful) {
+                val body = response.body()
+                if (body != null && body.success) {
+                    Timber.d("Pallet marked as scanned successfully")
+                    Result.Success(true)
+                } else {
+                    Timber.e("Mark pallet scanned failed: ${body?.message}")
+                    Result.Error(body?.message ?: "Failed to mark pallet as scanned")
+                }
+            } else {
+                val errorMessage = when (response.code()) {
+                    400 -> "Invalid request"
+                    404 -> "Shipment or pallet not found"
+                    401 -> "Unauthorized"
+                    500 -> "Server error"
+                    else -> "Error: ${response.code()}"
+                }
+                Timber.e("API error: ${response.code()} - ${response.message()}")
+                Result.Error(errorMessage)
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Exception while marking pallet as scanned")
             Result.Error(e.message ?: "Network error")
         }
     }

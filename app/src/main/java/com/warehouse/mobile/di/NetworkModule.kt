@@ -16,6 +16,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
+import javax.inject.Named
 import javax.inject.Singleton
 
 @Module
@@ -28,6 +29,11 @@ object NetworkModule {
     private const val CONNECT_TIMEOUT = 60L  // Increased for development
     private const val READ_TIMEOUT = 60L     // Increased for development
     private const val WRITE_TIMEOUT = 60L    // Increased for development
+
+    @Provides
+    @Singleton
+    @Named("baseUrl")
+    fun provideBaseUrl(): String = BASE_URL
 
     @Provides
     @Singleton

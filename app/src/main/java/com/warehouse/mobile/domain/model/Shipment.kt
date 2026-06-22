@@ -10,18 +10,19 @@ data class Shipment(
 data class Pallet(
     val id: String,
     val barcode: String,
-    val isScanned: Boolean = false
+    val isScanned: Boolean = false,
+    val isReceived: Boolean = true
 )
 
 data class ShipmentScanState(
     val shipment: Shipment,
-    val scannedBarcodes: Set<String> = emptySet()
+    val scannedBarcodes: Set<String> = shipment.pallets.filter { it.isScanned }.map { it.barcode }.toSet()
 ) {
     val scannedCount: Int
         get() = scannedBarcodes.size
 
     val totalCount: Int
-        get() = shipment.pallets.size
+        get() = shipment.pallets.count { it.isReceived }
 
     val progress: Float
         get() = if (totalCount > 0) scannedCount.toFloat() / totalCount else 0f
