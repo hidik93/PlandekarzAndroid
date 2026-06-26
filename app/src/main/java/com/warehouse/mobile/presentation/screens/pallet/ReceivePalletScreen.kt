@@ -16,8 +16,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,11 +29,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Divider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -44,8 +50,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -172,7 +180,7 @@ fun ReceivePalletScreen(
                     onClick = viewModel::resetForm,
                     enabled = !state.isLoading,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                    colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -181,6 +189,144 @@ fun ReceivePalletScreen(
                 }
             }
         }
+        
+        // Validation Dialog
+        state.validationDialogData?.let { dialogData ->
+            ValidationDialog(
+                dialogData = dialogData,
+                onAccept = viewModel::onAcceptValidation,
+                onReject = viewModel::onRejectValidation,
+                onDismiss = viewModel::dismissValidationDialog
+            )
+        }
+    }
+}
+
+@Composable
+private fun ValidationDialog(
+    dialogData: ValidationDialogData,
+    onAccept: () -> Unit,
+    onReject: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val validation = dialogData.validation
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = if (validation.canReceive) Icons.Default.Warning else Icons.Default.Error,
+                contentDescription = null,
+                tint = if (validation.canReceive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(48.dp)
+            )
+        },
+        title = {
+            Text(
+                text = if (validation.canReceive) "Walidacja palety" else "Paleta niedostępna",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Kod palety: ${dialogData.palletCode}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                
+                Divider()
+                
+                Text(
+                    text = validation.message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (validation.canReceive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error
+                )
+                
+                if (validation.canReceive && validation.calculatedWeight != null) {
+                    Divider()
+                    
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Informacje o wadze:",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        
+                        WeightInfoRow(
+                            label = "Waga wyliczona:",
+                            value = validation.calculatedWeight,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        
+                        if (validation.minWeight != null) {
+                            WeightInfoRow(
+                                label = "Waga minimalna:",
+                                value = validation.minWeight,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        
+                        if (validation.maxWeight != null) {
+                            WeightInfoRow(
+                                label = "Waga maksymalna:",
+                                value = validation.maxWeight,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (validation.canReceive) {
+                Button(
+                    onClick = onAccept,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    Text("Akceptuj")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = if (validation.canReceive) onReject else onDismiss
+            ) {
+                Text(if (validation.canReceive) "Odrzuć" else "Zamknij")
+            }
+        }
+    )
+}
+
+@Composable
+private fun WeightInfoRow(
+    label: String,
+    value: Double,
+    color: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = String.format(Locale.getDefault(), "%.2f kg", value),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Bold,
+            color = color
+        )
     }
 }
 

@@ -5,9 +5,11 @@ import com.warehouse.mobile.data.remote.api.MovePalletRequest
 import com.warehouse.mobile.data.remote.api.ReceivePalletRequest
 import com.warehouse.mobile.data.remote.api.SendShipmentRequest
 import com.warehouse.mobile.data.remote.api.ShipmentItem
+import com.warehouse.mobile.data.remote.api.ValidatePalletRequest
 import com.warehouse.mobile.data.remote.api.WarehouseApi
 import com.warehouse.mobile.data.remote.api.WarehouseOperationResponse
 import com.warehouse.mobile.domain.model.AppException
+import com.warehouse.mobile.domain.model.PalletValidation
 import com.warehouse.mobile.domain.model.Result
 import com.warehouse.mobile.domain.repository.WarehouseRepository
 import timber.log.Timber
@@ -20,6 +22,72 @@ class WarehouseRepositoryImpl @Inject constructor(
     private val warehouseApi: WarehouseApi,
     private val gson: Gson
 ) : WarehouseRepository {
+
+    override suspend fun validatePallet(palletCode: String): Result<PalletValidation> {
+        return try {
+            val request = ValidatePalletRequest(palletCode = palletCode)
+            
+            Timber.d("Sending validate pallet request: $request")
+            val response = warehouseApi.validatePallet(request)
+
+            if (response.isSuccessful && response.body() != null) {
+                val body = response.body()!!
+                Timber.d("Pallet validation response: $body")
+                Result.Success(
+                    PalletValidation(
+                        canReceive = body.canReceive,
+                        message = body.message,
+                        calculatedWeight = body.calculatedWeight,
+                        minWeight = body.minWeight,
+                        maxWeight = body.maxWeight
+                    )
+                )
+            } else {
+                val errorMessage = try {
+                    val errorBody = response.errorBody()?.string()
+                    Timber.e("Error response body: $errorBody")
+                    
+                    if (errorBody != null) {
+                        val errorResponse = gson.fromJson(errorBody, WarehouseOperationResponse::class.java)
+                        errorResponse?.message
+                    } else {
+                        null
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to parse error body")
+                    null
+                }
+                
+                val finalMessage = errorMessage ?: when (response.code()) {
+                    400 -> "Nieprawidłowe dane wejściowe"
+                    401 -> "Sesja wygasła. Zaloguj się ponownie"
+                    403 -> "Brak uprawnień do wykonania tej operacji"
+                    404 -> "Paleta nie została znaleziona"
+                    500 -> "Błąd serwera. Spróbuj ponownie później"
+                    else -> "Nie udało się zwalidować palety (kod: ${response.code()})"
+                }
+                
+                Timber.e("Pallet validation failed with code: ${response.code()}, message: $finalMessage")
+                Result.Error(
+                    AppException.ServerException(
+                        code = response.code(),
+                        message = finalMessage
+                    )
+                )
+            }
+        } catch (e: AppException) {
+            Timber.e(e, "Pallet validation failed with AppException")
+            Result.Error(e)
+        } catch (e: Exception) {
+            Timber.e(e, "Pallet validation failed with unexpected exception")
+            Result.Error(
+                AppException.UnknownException(
+                    message = "Nieoczekiwany błąd podczas walidacji palety",
+                    cause = e
+                )
+            )
+        }
+    }
 
     override suspend fun receivePallet(requestId: String, palletCode: String, rackCode: String): Result<String> {
         return try {
